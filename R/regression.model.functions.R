@@ -320,9 +320,9 @@ getVarComponent.mer = function (object, ...) {
 }
 
 #get estimates, variances, sd from lmer fit
-getFixedEf.glmerMod = function (object, exp=FALSE, scale.factor=1, ...) {
+getFixedEf.glmerMod = function (object, exp=FALSE, scale.factor=1, level=0.95, ...) {
     out=summary(object)$coefficients
-    out=cbind(est=out[,1], se=out[,2], lb=out[,1]-1.96*out[,2], ub=out[,1]+1.96*out[,2],"p"=out[,4])
+    out=cbind(est=out[,1], se=out[,2], lb=out[,1]-qnorm((1+level)/2)*out[,2], ub=out[,1]+qnorm((1+level)/2)*out[,2],"p"=out[,4])
     
     out[,1:4]=out[,1:4]*scale.factor
 
@@ -353,15 +353,15 @@ getFixedEf.lme = function (object, scale.factor=1, ...) {
 #     nlme::VarCorr(object)
 # }
 
-getFixedEf.lmerMod = function (object, exp=F, exp10=F, scale.factor=1, ...) {
+getFixedEf.lmerMod = function (object, exp=F, exp10=F, scale.factor=1, level=0.95, ...) {
     betas <- nlme::fixef(object)
     se <- sqrt (diag (getVarComponent(object)))
     zval <- betas / se 
     pval <- 2 * pnorm(abs(zval), lower.tail = FALSE) 
     out=cbind(betas, 
               se, 
-              "(lower"=betas-qnorm(0.975)*se, 
-              "upper)"=betas+qnorm(0.975)*se, 
+              "(lower"=betas-qnorm((1+level)/2)*se, 
+              "upper)"=betas+qnorm((1+level)/2)*se, 
               zval, 
               pval) 
     out[,1:4]=out[,1:4]*scale.factor
@@ -500,7 +500,7 @@ getVarComponent.hyperpar.inla = function (object, transformation=NULL, ...) {
     out
 }
 
-getFixedEf.svycoxph=function (object, exp=FALSE, robust=TRUE, scale.factor=1, ...){
+getFixedEf.svycoxph=function (object, exp=FALSE, robust=TRUE, scale.factor=1, level=0.95, ...){
     if (!robust) warning("svycoxph variance estimate is always design-based, which is close to robust variance estimate. No model-based variance estimate is available")
     hr=object$coefficients
     se=sqrt(diag(object$var))
@@ -511,8 +511,8 @@ getFixedEf.svycoxph=function (object, exp=FALSE, robust=TRUE, scale.factor=1, ..
     
     out=cbind(HR=hr,
             "se"=se,
-            "(lower"=hr-qnorm(0.975)*se, 
-            "upper)"=hr+qnorm(0.975)*se, 
+            "(lower"=hr-qnorm((1+level)/2)*se, 
+            "upper)"=hr+qnorm((1+level)/2)*se, 
             "p.value"=pval
         )
     if (exp) out[,c(1,3,4)]=exp(out[,c(1,3,4)])
@@ -522,7 +522,7 @@ getFixedEf.svycoxph=function (object, exp=FALSE, robust=TRUE, scale.factor=1, ..
 }
 
 
-getFixedEf.svyglm=function (object, exp=FALSE, robust=TRUE, scale.factor=1, ...){
+getFixedEf.svyglm=function (object, exp=FALSE, robust=TRUE, scale.factor=1, level=0.95, ...){
     if (!robust) warning("svyglm variance estimate is always design-based, which is close to robust variance estimate. No model-based variance estimate is available")
     tmp=summary(object)$coefficients
     or=tmp[,"Estimate"]
@@ -530,8 +530,8 @@ getFixedEf.svyglm=function (object, exp=FALSE, robust=TRUE, scale.factor=1, ...)
     pval=tmp[,"Pr(>|t|)"]
     out=cbind(OR=or,
             "se"=se,
-            "(lower"=or-qnorm(0.975)*se, 
-            "upper)"=or+qnorm(0.975)*se, 
+            "(lower"=or-qnorm((1+level)/2)*se, 
+            "upper)"=or+qnorm((1+level)/2)*se, 
             "p.value"=pval
         )
     out[,1:4]=out[,1:4]*scale.factor
@@ -542,7 +542,7 @@ getFixedEf.svyglm=function (object, exp=FALSE, robust=TRUE, scale.factor=1, ...)
 }
 
 
-getFixedEf.svy_vglm=function (object, exp=FALSE, robust=TRUE, scale.factor=1, ...){
+getFixedEf.svy_vglm=function (object, exp=FALSE, robust=TRUE, scale.factor=1, level=0.95, ...){
     if (!robust) warning("svy_vglm variance estimate is always design-based, which is close to robust variance estimate. No model-based variance estimate is available")
     tmp=summary(object)$coeftable
     or=tmp[,"Coef"]
@@ -550,8 +550,8 @@ getFixedEf.svy_vglm=function (object, exp=FALSE, robust=TRUE, scale.factor=1, ..
     pval=tmp[,"p"]
     out=cbind(HR=or,
             "se"=se,
-            "(lower"=or-qnorm(0.975)*se, 
-            "upper)"=or+qnorm(0.975)*se, 
+            "(lower"=or-qnorm((1+level)/2)*se, 
+            "upper)"=or+qnorm((1+level)/2)*se, 
             "p.value"=pval
         )
     out[,1:4]=out[,1:4]*scale.factor
@@ -560,7 +560,7 @@ getFixedEf.svy_vglm=function (object, exp=FALSE, robust=TRUE, scale.factor=1, ..
 }
 
 
-getFixedEf.coxph=function (object, exp=FALSE, robust=FALSE, scale.factor=1, ...){
+getFixedEf.coxph=function (object, exp=FALSE, robust=FALSE, scale.factor=1, level=0.95, ...){
     #capture.output()# summary.svycoxph prints some stuff, capture.output absorbs it
     sum.fit<-summary(object)
     se.idx=ifelse(!robust,"se(coef)","robust se")
@@ -572,8 +572,8 @@ getFixedEf.coxph=function (object, exp=FALSE, robust=FALSE, scale.factor=1, ...)
     
     out=cbind(HR=sum.fit$coef[,1], 
               "se"=sum.fit$coef[,se.idx],
-              "(lower"=(sum.fit$coef[,1]-qnorm(0.975)*sum.fit$coef[,se.idx]), 
-              "upper)"=(sum.fit$coef[,1]+qnorm(0.975)*sum.fit$coef[,se.idx]), 
+              "(lower"=(sum.fit$coef[,1]-qnorm((1+level)/2)*sum.fit$coef[,se.idx]), 
+              "upper)"=(sum.fit$coef[,1]+qnorm((1+level)/2)*sum.fit$coef[,se.idx]), 
               "p.value"=pvals
     )
     out[,1:4]=out[,1:4]*scale.factor
@@ -618,10 +618,10 @@ coef.tps = function  (object, ...) {
 vcov.tps = function  (object, robust, ...) {
     if(robust) object$cove else object$covm
 }
-getFixedEf.tps = function (object, exp=FALSE, robust=TRUE, scale.factor=1, ...) {
+getFixedEf.tps = function (object, exp=FALSE, robust=TRUE, scale.factor=1, level=0.95, ...) {
     res = summary(object)$coef
     idx=ifelse(robust,"Emp ","Mod ")
-    res = cbind(res[,c("Value",idx%.%"SE")], "lower bound"=res[,"Value"]-1.96*res[,idx%.%"SE"], "upper bound"=res[,1]+1.96*res[,idx%.%"SE"], "p value"=res[,idx%.%"p"])
+    res = cbind(res[,c("Value",idx%.%"SE")], "lower bound"=res[,"Value"]-qnorm((1+level)/2)*res[,idx%.%"SE"], "upper bound"=res[,1]+qnorm((1+level)/2)*res[,idx%.%"SE"], "p value"=res[,idx%.%"p"])
     res[,1:4]=res[,1:4]*scale.factor
     
     if (exp) res[,c(1,3,4)] = exp(res[,c(1,3,4)])

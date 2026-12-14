@@ -187,3 +187,5 @@
 	* Add level to getFixedEf.glm. The confidence interval was hard-coded as
 	est +/- 1.96 se, so the sig.level passed to getFormattedSummary was
 	silently ignored for glm fits
+	* Do the same for the coxph, svycoxph, svyglm, svy_vglm, glmerMod/merMod,
+	lmerMod and tps methods of getFixedEf
