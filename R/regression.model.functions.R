@@ -195,7 +195,8 @@ getVarComponent <- function(object, ...) UseMethod("getVarComponent")
 # if there is missing data and robust=T, some errors will happen. it is a useful error to have.
 # if ret.robcov TRUE, then returns robust variance-covariance matrix
 # infjack.glm defined later in this file
-getFixedEf.glm = function (object, exp=FALSE, robust=TRUE, ret.robcov=FALSE, scale.factor=1, ...) {
+# level: confidence level of the returned interval. getFormattedSummary passes level=1-sig.level to all getFixedEf methods
+getFixedEf.glm = function (object, exp=FALSE, robust=TRUE, ret.robcov=FALSE, scale.factor=1, level=0.95, ...) {
   
     x=summary(object)
     out=x$coef
@@ -211,7 +212,8 @@ getFixedEf.glm = function (object, exp=FALSE, robust=TRUE, ret.robcov=FALSE, sca
     out[,2]=out[,2]*scale.factor
     
     # to get est, p value, low bound, upper bound
-    out=cbind(out[,1],out[,2],out[,1]-1.96*out[,2],out[,1]+1.96*out[,2],out[,4])
+    z=qnorm((1+level)/2)
+    out=cbind(out[,1],out[,2],out[,1]-z*out[,2],out[,1]+z*out[,2],out[,4])
     colnames(out)=c("est","se","(lower","upper)","p.value")
     if(exp) {
         out[,c(1,3,4)]=exp(out[,c(1,3,4)])

@@ -73,8 +73,8 @@ logistic.regression = TRUE)
 \method{getFixedEf}{geese}(object, robust = TRUE, ...)
 \method{getFixedEf}{tps}(object, exp=FALSE, robust=TRUE, ...)
 
-\method{getFixedEf}{glm} (object, exp = FALSE, robust = TRUE, ret.robcov = FALSE, 
-    ...)  
+\method{getFixedEf}{glm} (object, exp = FALSE, robust = TRUE, ret.robcov = FALSE,
+    scale.factor = 1, level = 0.95, ...)
 
 \method{getFixedEf}{svyglm} (object, exp = FALSE, robust = TRUE, ...)  
 \method{getFixedEf}{svy_vglm} (object, exp = FALSE, robust = TRUE, ...)  
@@ -128,6 +128,9 @@ tbdfit
 tbdfit
 }
   \item{robust}{Boolean, whether to return robust variance estimate
+}
+  \item{level}{Confidence level of the interval returned by getFixedEf.glm, 0.95 by default.
+getFormattedSummary passes 1-sig.level as level.
 }
 
 

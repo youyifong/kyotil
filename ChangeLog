@@ -182,3 +182,8 @@
 
 2024.12.18
 	* Add wtd.cor
+
+2026.12.14
+	* Add level to getFixedEf.glm. The confidence interval was hard-coded as
+	est +/- 1.96 se, so the sig.level passed to getFormattedSummary was
+	silently ignored for glm fits
